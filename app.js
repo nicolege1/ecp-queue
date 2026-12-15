@@ -20,19 +20,21 @@ let mode = "day";
 let selectingRange = false;
 let calendarMonth = null;
 
-// Отделы: юристы, первичный приём (кабинет 101), МФЦ, контакт-центр (только график звонков)
+// Виды аналитики. На отдельном сайте в навигации показаны только legal и holiday.
 const DEPARTMENTS = {
   legal: { eyebrow: "КАБИНЕТ 102/113", title: "Юридическая консультация", service: "по талонам Ю", staffLabel: "Сотрудники", staffCaption: "обслуживали талоны Ю", chartLead: "Среднее ожидание и уникальные талоны 102", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов 102" },
+  holiday: { eyebrow: "КАБИНЕТ 113/114", title: "Юридическая консультация. НГ", service: "по талонам НГ", staffLabel: "Рабочие места", staffCaption: "обслуживали талоны НГ", chartLead: "Среднее ожидание и уникальные талоны НГ", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов НГ" },
   primary: { eyebrow: "КАБИНЕТ 101", title: "Первичный приём", service: "по талонам кабинета 101", staffLabel: "Столы", staffCaption: "обслуживали талоны 101", chartLead: "Среднее ожидание и уникальные талоны кабинета 101", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов 101" },
   mfc: { eyebrow: "КАБИНЕТ 112", title: "МФЦ", service: "по талонам МФЦ", staffLabel: "Столы", staffCaption: "обслуживали талоны МФЦ", chartLead: "Среднее ожидание и уникальные талоны МФЦ", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов МФЦ" },
   contact: { eyebrow: "ВХОДЯЩИЕ ЗВОНКИ", title: "Контакт-центр", chartLead: "Отработанные звонки и среднее время ожидания ответа оператора", bar: "Среднее время ожидания, сек", line: "Отработано звонков" }
 };
-let department = "legal";
+let department = Object.hasOwn(DEPARTMENTS, location.hash.slice(1)) ? location.hash.slice(1) : "legal";
 
 function applyDepartment() {
   const info = DEPARTMENTS[department];
   const contact = department === "contact";
   const byDesk = department === "primary" || department === "mfc";
+  const topOnly = department === "holiday";
   document.querySelectorAll("#deptTabs button").forEach((button) => {
     const active = button.dataset.dept === department;
     button.classList.toggle("active", active);
@@ -63,8 +65,8 @@ function applyDepartment() {
   document.getElementById("errorsSection").hidden = department !== "legal";
   document.getElementById("desksSection").hidden = !byDesk;
   document.getElementById("primaryErrorsSection").hidden = department !== "primary";
-  // Аномалии: у юристов и МФЦ; у первичного приёма и контакт-центра не показываем.
-  document.getElementById("anomalySection").hidden = contact || department === "primary";
+  // Для талонов НГ выводим только верхнюю аналитику, без ошибок и аномалий.
+  document.getElementById("anomalySection").hidden = contact || department === "primary" || topOnly;
   document.querySelectorAll(".staff-head").forEach((head) => { head.hidden = byDesk; });
   document.querySelectorAll(".place-head").forEach((head) => { head.textContent = byDesk ? "Стол" : "Рабочее место"; });
 }

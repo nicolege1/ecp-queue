@@ -29,11 +29,12 @@
   const rows = D.rows.map(([day, hour, wait, service, p, ticket, served, direction]) => {
     const place = D.places[p];
     const low = ticket.toLowerCase();
+    const compact = ticket.toUpperCase().replace(/\s/g, "");
     const y = low.includes("ю");
     const v = low.includes("в");
     const room102 = place.toLowerCase().includes("102");
     return {
-      day, hour, wait, service, place, ticket, y, room102, legal: y || (v && room102), served: served === 1, direction: direction === 1,
+      day, hour, wait, service, place, ticket, y, room102, legal: y || (v && room102), holiday: compact.startsWith("НГ"), served: served === 1, direction: direction === 1,
       // Первичный приём: кабинет 101 без юридических талонов; МФЦ: талоны МФЦ
       primary: place.startsWith("Кабинет 101") && !y,
       mfc: ticket.toUpperCase().replace(/\s/g, "").includes("МФЦ"),
@@ -125,7 +126,8 @@
   }
 
   function departmentData(dept, dateFrom, dateTo) {
-    const { first, last, base } = resolvePeriod(days, dateFrom, dateTo);
+    const departmentDays = dept === "holiday" ? [...new Set(rows.filter((r) => r.holiday).map((r) => r.day))].sort((a, b) => a - b) : days;
+    const { first, last, base } = resolvePeriod(departmentDays, dateFrom, dateTo);
     const own = rows.filter((r) => r.day >= first && r.day <= last && r[dept]);
     const served = own.filter((r) => r.served);
     const real = (r) => r.service <= D.forgotten;
@@ -196,7 +198,7 @@
 
   window.computeQueueData = function (dateFrom, dateTo, dept) {
     if (dept === "contact") return contactData(dateFrom, dateTo);
-    if (dept === "primary" || dept === "mfc") return departmentData(dept, dateFrom, dateTo);
+    if (dept === "primary" || dept === "mfc" || dept === "holiday") return departmentData(dept, dateFrom, dateTo);
     let first = dateFrom ? toSerial(dateFrom) : null;
     let last = dateTo ? toSerial(dateTo) : null;
     if (first === null && last === null) first = last = days[days.length - 1];
