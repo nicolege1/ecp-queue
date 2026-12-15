@@ -28,7 +28,8 @@ const DEPARTMENTS = {
   mfc: { eyebrow: "КАБИНЕТ 112", title: "МФЦ", service: "по талонам МФЦ", staffLabel: "Столы", staffCaption: "обслуживали талоны МФЦ", chartLead: "Среднее ожидание и уникальные талоны МФЦ", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов МФЦ" },
   contact: { eyebrow: "ВХОДЯЩИЕ ЗВОНКИ", title: "Контакт-центр", chartLead: "Отработанные звонки и среднее время ожидания ответа оператора", bar: "Среднее время ожидания, сек", line: "Отработано звонков" }
 };
-let department = Object.hasOwn(DEPARTMENTS, location.hash.slice(1)) ? location.hash.slice(1) : "legal";
+const hasDepartment = (key) => Object.prototype.hasOwnProperty.call(DEPARTMENTS, key);
+let department = hasDepartment(location.hash.slice(1)) ? location.hash.slice(1) : "legal";
 
 function applyDepartment() {
   const info = DEPARTMENTS[department];
@@ -72,7 +73,7 @@ function applyDepartment() {
 }
 
 function selectDepartment(next) {
-  if (next === department || !Object.hasOwn(DEPARTMENTS, next)) return;
+  if (next === department || !hasDepartment(next)) return;
   department = next;
   history.replaceState(null, "", next === "legal" ? location.pathname : `#${next}`);
   applyDepartment();
