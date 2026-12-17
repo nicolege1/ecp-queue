@@ -26,7 +26,10 @@ const DEPARTMENTS = {
   primary: { eyebrow: "КАБИНЕТ 101", title: "Первичный приём", service: "по талонам кабинета 101", staffLabel: "Столы", staffCaption: "обслуживали талоны 101", chartLead: "Среднее ожидание и уникальные талоны кабинета 101", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов 101" },
   contact: { eyebrow: "ВХОДЯЩИЕ ЗВОНКИ", title: "Контакт-центр", chartLead: "Отработанные звонки и среднее время ожидания ответа оператора", bar: "Среднее время ожидания, сек", line: "Отработано звонков" }
 };
-const hasDepartment = (key) => Object.prototype.hasOwnProperty.call(DEPARTMENTS, key);
+const availableDepartments = new Set(
+  Array.from(document.querySelectorAll("#deptTabs [data-dept]"), button => button.dataset.dept)
+);
+const hasDepartment = (key) => availableDepartments.has(key) && Object.prototype.hasOwnProperty.call(DEPARTMENTS, key);
 let department = hasDepartment(location.hash.slice(1)) ? location.hash.slice(1) : "legal";
 
 function applyDepartment() {
