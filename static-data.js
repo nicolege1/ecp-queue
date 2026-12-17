@@ -157,16 +157,6 @@
     const anomalies = (test, key, desc) => served.filter(test)
       .sort((a, b) => b.day - a.day || (desc ? b[key] - a[key] : a[key] - b[key]))
       .map((r) => ({ date: dotted(fromSerial(r.day)), ticket: r.ticket, place: deskLabel(r.place), wait: durationLabel(r.wait), service: durationLabel(r.service) }));
-    let primaryErrors = null;
-    if (dept === "primary") {
-      const checked = served.filter((r) => r.day >= D.errorsFrom)
-        .sort((a, b) => b.day - a.day || (a.place < b.place ? -1 : a.place > b.place ? 1 : 0) || (a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : 0));
-      const missing = checked.filter((r) => !r.direction);
-      primaryErrors = {
-        served: checked.length, errors: missing.length, found: checked.length - missing.length, fromLabel: D.errorsFromLabel,
-        items: missing.map((r) => ({ date: dotted(fromSerial(r.day)), desk: deskLabel(r.place), ticket: r.ticket, duration: durationLabel(r.service), reason: "Талон не найден в направлениях" })),
-      };
-    }
     const L = D.limits;
     const peakTickets = pick("tickets"), peakWait = pick("wait");
     return {
@@ -186,7 +176,6 @@
       chart,
       insights: { peakTickets: { hour: peakTickets.hour, value: peakTickets.tickets }, peakWait: { hour: peakWait.hour, value: peakWait.wait } },
       desks,
-      primaryErrors,
       errors: {
         longService: anomalies((r) => r.service > L.longService, "service", true),
         shortService: anomalies((r) => r.service < L.shortService, "service", false),

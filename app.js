@@ -56,7 +56,6 @@ function applyDepartment() {
   document.querySelector(".analysis-grid").classList.toggle("chart-only", contact);
   document.getElementById("errorsSection").hidden = department !== "legal";
   document.getElementById("desksSection").hidden = !byDesk;
-  document.getElementById("primaryErrorsSection").hidden = department !== "primary";
   // Для талонов НГ выводим только верхнюю аналитику, без ошибок и аномалий.
   document.getElementById("anomalySection").hidden = contact || department === "primary" || topOnly;
   document.querySelectorAll(".staff-head").forEach((head) => { head.hidden = byDesk; });
@@ -352,10 +351,6 @@ async function loadData(from = null, to = null) {
     renderQueueChart();
     if (data.desks) {
       renderDesks(data.desks);
-      if (data.primaryErrors) renderPrimaryErrors(data.primaryErrors, data.singleDay);
-      renderAnomaly("longService", data.errors.longService, "service");
-      renderAnomaly("shortService", data.errors.shortService, "service");
-      renderAnomaly("longWait", data.errors.longWait, "wait");
     } else {
       renderErrors(data.errors, data.singleDay);
     }
@@ -444,29 +439,6 @@ function renderDesks(desks) {
     const row = document.createElement("tr");
     row.title = item.place;
     row.append(errorCell(item.desk, "surname"), errorCell(item.served), errorCell(item.avgService), errorCell(item.maxService), errorCell(item.avgWait));
-    return row;
-  }));
-}
-
-function renderPrimaryErrors(data, singleDay) {
-  setText("pStatServed", data.served);
-  setText("pStatErrors", data.errors);
-  setText("pStatFound", data.found);
-  setText("pStatShare", data.served ? `${Math.round(data.errors / data.served * 100)}%` : "-");
-  document.getElementById("pErrorsDateHead").hidden = singleDay;
-  const body = document.getElementById("pErrorsBody");
-  if (!data.items.length) {
-    const row = document.createElement("tr");
-    const cell = errorCell(`За выбранный период ошибки не выявлены. Учёт ошибок ведётся с ${data.fromLabel}`);
-    cell.colSpan = singleDay ? 4 : 5;
-    row.append(cell);
-    body.replaceChildren(row);
-    return;
-  }
-  body.replaceChildren(...data.items.map((item) => {
-    const row = document.createElement("tr");
-    if (!singleDay) row.append(errorCell(item.date, "date"));
-    row.append(errorCell(item.desk, "surname"), errorCell(item.ticket, "ticket"), errorCell(item.duration, "duration"), errorCell(item.reason, "reason"));
     return row;
   }));
 }
