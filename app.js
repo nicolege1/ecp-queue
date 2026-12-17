@@ -20,12 +20,10 @@ let mode = "day";
 let selectingRange = false;
 let calendarMonth = null;
 
-// Виды аналитики. На отдельном сайте в навигации показаны только legal и holiday.
 const DEPARTMENTS = {
   legal: { eyebrow: "КАБИНЕТ 102/113", title: "Юридическая консультация", service: "по талонам Ю", staffLabel: "Сотрудники", staffCaption: "обслуживали талоны Ю", chartLead: "Среднее ожидание и уникальные талоны 102", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов 102" },
   holiday: { eyebrow: "КАБИНЕТ 113/114", title: "Выдача новогодних подарков", service: "по талонам НГ", staffLabel: "Рабочие места", staffCaption: "обслуживали талоны НГ", chartLead: "Среднее ожидание и уникальные талоны НГ", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов НГ" },
   primary: { eyebrow: "КАБИНЕТ 101", title: "Первичный приём", service: "по талонам кабинета 101", staffLabel: "Столы", staffCaption: "обслуживали талоны 101", chartLead: "Среднее ожидание и уникальные талоны кабинета 101", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов 101" },
-  mfc: { eyebrow: "КАБИНЕТ 112", title: "МФЦ", service: "по талонам МФЦ", staffLabel: "Столы", staffCaption: "обслуживали талоны МФЦ", chartLead: "Среднее ожидание и уникальные талоны МФЦ", bar: "Среднее ожидание, мин", line: "Кол-во уникальных талонов МФЦ" },
   contact: { eyebrow: "ВХОДЯЩИЕ ЗВОНКИ", title: "Контакт-центр", chartLead: "Отработанные звонки и среднее время ожидания ответа оператора", bar: "Среднее время ожидания, сек", line: "Отработано звонков" }
 };
 const hasDepartment = (key) => Object.prototype.hasOwnProperty.call(DEPARTMENTS, key);
@@ -34,7 +32,7 @@ let department = hasDepartment(location.hash.slice(1)) ? location.hash.slice(1) 
 function applyDepartment() {
   const info = DEPARTMENTS[department];
   const contact = department === "contact";
-  const byDesk = department === "primary" || department === "mfc";
+  const byDesk = department === "primary";
   const topOnly = department === "holiday";
   document.querySelectorAll("#deptTabs button").forEach((button) => {
     const active = button.dataset.dept === department;
@@ -54,13 +52,6 @@ function applyDepartment() {
   }
   document.getElementById("metricsSection").hidden = contact;
   document.getElementById("contactMetrics").hidden = !contact;
-  // У МФЦ карточки «Столы» нет
-  document.getElementById("workplacesCard").hidden = department === "mfc";
-  document.getElementById("metricsSection").classList.toggle("has-five", department === "mfc");
-  // У МФЦ из аномалий только долгое ожидание
-  document.getElementById("longServiceBlock").hidden = department === "mfc";
-  document.getElementById("shortServiceBlock").hidden = department === "mfc";
-  document.getElementById("longWaitBlock").classList.toggle("only-block", department === "mfc");
   document.getElementById("insightsAside").hidden = contact;
   document.querySelector(".analysis-grid").classList.toggle("chart-only", contact);
   document.getElementById("errorsSection").hidden = department !== "legal";
@@ -325,6 +316,10 @@ async function loadData(from = null, to = null) {
     updateDateControls();
 
     applyDepartment();
+    const latest = availableDates[availableDates.length - 1].split("-").reverse().join(".");
+    document.querySelector(".page-head .lead").textContent = department === "contact"
+      ? `Данные о звонках по ${latest} включительно`
+      : "Показатели за выбранный период";
     if (department === "contact") {
       setText("ccOperators", data.metrics.operators);
       setText("ccOperatorsCaption", data.singleDay ? "максимум за час" : "в среднем за день, максимум за час");
@@ -353,7 +348,7 @@ async function loadData(from = null, to = null) {
     setText("peakWaitText", `Максимальное среднее время ожидания: ${data.insights.peakWait.value} ${minuteWord}`);
     setText("maxWaitInsight", data.metrics.maxWaitLong);
     const adjustedNote = data.adjusted ? "За выбранный период данные отсутствуют, показан ближайший день. " : "";
-    setText("updateStatus", `${adjustedNote}${data.periodLabel} Данные на ${window.QUEUE_SNAPSHOT_DATE}`);
+    setText("updateStatus", `${adjustedNote}${data.periodLabel} Данные по ${latest} включительно`);
     renderQueueChart();
     if (data.desks) {
       renderDesks(data.desks);
@@ -478,7 +473,7 @@ function renderPrimaryErrors(data, singleDay) {
 
 function renderAnomaly(key, items, strong) {
   const body = document.getElementById(`${key}Body`);
-  const byDesk = department === "primary" || department === "mfc";
+  const byDesk = department === "primary";
   setText(`${key}Totals`, items.length ? `Талонов: ${items.length}` : "");
   if (!items.length) {
     const row = document.createElement("tr");
